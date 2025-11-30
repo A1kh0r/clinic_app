@@ -1,0 +1,52 @@
+{% extends 'clinic/base.html' %}
+
+{% block title %}Расписание - {{ doctor.user.get_full_name }}{% endblock %}
+
+{% block content %}
+<h2>Расписание приема: {{ doctor.user.get_full_name }}</h2>
+<p><strong>Специальность:</strong> {{ doctor.specialty }}</p>
+<p><strong>Кабинет:</strong> {{ doctor.room }}</p>
+
+<h3 style="margin-top: 2rem;">График работы</h3>
+<table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+    <thead>
+        <tr style="background: #ecf0f1;">
+            <th style="padding: 0.75rem; border: 1px solid #bdc3c7;">День недели</th>
+            <th style="padding: 0.75rem; border: 1px solid #bdc3c7;">Время приема</th>
+            <th style="padding: 0.75rem; border: 1px solid #bdc3c7;">Длительность приема</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for schedule in schedules %}
+        <tr>
+            <td style="padding: 0.75rem; border: 1px solid #bdc3c7;">
+                {{ schedule.get_weekday_display }}
+            </td>
+            <td style="padding: 0.75rem; border: 1px solid #bdc3c7;">
+                {{ schedule.start_time|time:"H:i" }} - {{ schedule.end_time|time:"H:i" }}
+            </td>
+            <td style="padding: 0.75rem; border: 1px solid #bdc3c7;">
+                {{ schedule.slot_duration }} мин
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="3" style="padding: 1rem; text-align: center; border: 1px solid #bdc3c7;">
+                Расписание не установлено
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div style="margin-top: 2rem; text-align: center;">
+    <a href="{% url 'clinic:book_appointment' doctor.pk %}"
+       style="background: #27ae60; color: white; padding: 1rem 2rem; border-radius: 4px; text-decoration: none; display: inline-block; font-size: 1.1rem;">
+        Записаться на прием
+    </a>
+</div>
+
+<p style="margin-top: 2rem;">
+    <a href="{% url 'clinic:doctor_list' %}" style="color: #3498db;">← Вернуться к списку врачей</a>
+</p>
+{% endblock %}

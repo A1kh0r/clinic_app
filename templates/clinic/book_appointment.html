@@ -1,0 +1,174 @@
+{% extends 'clinic/base.html' %}
+
+{% block title %}Запись к врачу{% endblock %}
+
+{% block content %}
+<h2>Запись на прием</h2>
+
+<div style="background: #ecf0f1; padding: 1rem; border-radius: 4px; margin-bottom: 2rem;">
+    <p><strong>Врач:</strong> {{ doctor.user.get_full_name }}</p>
+    <p><strong>Специальность:</strong> {{ doctor.specialty }}</p>
+    <p><strong>Кабинет:</strong> {{ doctor.room }}</p>
+</div>
+
+<div style="background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; padding: 1rem; border-radius: 4px; margin-bottom: 1rem;">
+    <strong>Как записаться:</strong> В календаре активны только те дни, когда у врача есть свободные слоты. Выберите удобную дату и время.
+</div>
+
+<form method="post" id="appointmentForm" style="max-width: 500px;">
+    {% csrf_token %}
+
+    <div style="margin-bottom: 1.5rem;">
+        <label style="display: block; margin-bottom: 0.5rem; font-weight: bold;">Дата приема:</label>
+        <input type="text" name="date" id="id_date" class="form-control"
+               placeholder="Выберите дату" required readonly
+               style="width: 100%; padding: 0.75rem; border: 1px solid #bdc3c7; border-radius: 4px; font-size: 1rem; background: white; cursor: pointer;">
+        <div id="loadingDates" style="display: none; color: #3498db; margin-top: 0.5rem;">
+            Загрузка доступных дат...
+        </div>
+    </div>
+
+    <div style="margin-bottom: 1.5rem;">
+        <label style="display: block; margin-bottom: 0.5rem; font-weight: bold;">Время приема:</label>
+        <select name="time" id="id_time" class="form-control" required disabled
+                style="width: 100%; padding: 0.75rem; border: 1px solid #bdc3c7; border-radius: 4px; font-size: 1rem;">
+            <option value="">Сначала выберите дату</option>
+        </select>
+        <div id="loadingSlots" style="display: none; color: #3498db; margin-top: 0.5rem;">
+            Загрузка доступных слотов...
+        </div>
+    </div>
+
+    {% if form.errors %}
+    <div style="background: #e74c3c; color: white; padding: 1rem; margin-bottom: 1rem; border-radius: 4px;">
+        {% for field, errors in form.errors.items %}
+            {% for error in errors %}
+                <p>{{ error }}</p>
+            {% endfor %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div style="display: flex; gap: 1rem;">
+        <button type="submit" id="submitBtn" disabled
+                style="background: #27ae60; color: white; padding: 0.75rem 2rem; border: none; border-radius: 4px; cursor: pointer; flex: 1;">
+            Записаться
+        </button>
+        <a href="{% url 'clinic:doctor_schedule' doctor.pk %}"
+           style="background: #95a5a6; color: white; padding: 0.75rem 2rem; border-radius: 4px; text-decoration: none; text-align: center; flex: 1; display: inline-block;">
+            Отмена
+        </a>
+    </div>
+</form>
+
+<!-- Подключаем Flatpickr -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/ru.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dateInput = document.getElementById('id_date');
+    const timeSelect = document.getElementById('id_time');
+    const submitBtn = document.getElementById('submitBtn');
+    const loadingDates = document.getElementById('loadingDates');
+    const loadingSlots = document.getElementById('loadingSlots');
+
+    let availableDates = [];
+    let flatpickrInstance = null;
+
+    // Загружаем доступные даты
+    loadingDates.style.display = 'block';
+    fetch('/api/available-dates/{{ doctor.pk }}/')
+        .then(response => response.json())
+        .then(data => {
+            loadingDates.style.display = 'none';
+            availableDates = data.available_dates;
+
+            // Инициализируем Flatpickr с доступными датами
+            flatpickrInstance = flatpickr("#id_date", {
+                locale: "ru",
+                dateFormat: "Y-m-d",
+                minDate: "today",
+                enable: availableDates,  // Включаем только доступные даты
+                disableMobile: true,
+                onChange: function(selectedDates, dateStr) {
+                    if (dateStr) {
+                        loadTimeSlots(dateStr);
+                    }
+                }
+            });
+
+            if (availableDates.length === 0) {
+                dateInput.placeholder = "Нет доступных дат";
+                dateInput.disabled = true;
+            }
+        })
+        .catch(error => {
+            console.error('Error loading dates:', error);
+            loadingDates.style.display = 'none';
+            dateInput.placeholder = "Ошибка загрузки дат";
+        });
+
+    function loadTimeSlots(selectedDate) {
+        loadingSlots.style.display = 'block';
+        timeSelect.disabled = true;
+        submitBtn.disabled = true;
+        timeSelect.innerHTML = '<option value="">Загрузка...</option>';
+
+        fetch(`/api/time-slots/{{ doctor.pk }}/?date=${selectedDate}`)
+            .then(response => response.json())
+            .then(data => {
+                loadingSlots.style.display = 'none';
+                timeSelect.disabled = false;
+
+                if (data.slots.length > 0) {
+                    timeSelect.innerHTML = '<option value="">Выберите время</option>';
+                    data.slots.forEach(slot => {
+                        const option = document.createElement('option');
+                        option.value = slot.value;
+                        option.textContent = slot.label;
+                        timeSelect.appendChild(option);
+                    });
+                } else {
+                    timeSelect.innerHTML = '<option value="">Нет свободных слотов</option>';
+                }
+            })
+            .catch(error => {
+                console.error('Error loading slots:', error);
+                loadingSlots.style.display = 'none';
+                timeSelect.innerHTML = '<option value="">Ошибка загрузки</option>';
+            });
+    }
+
+    timeSelect.addEventListener('change', function() {
+        submitBtn.disabled = !this.value;
+        if (this.value) {
+            submitBtn.style.cursor = 'pointer';
+            submitBtn.style.opacity = '1';
+        } else {
+            submitBtn.style.cursor = 'not-allowed';
+            submitBtn.style.opacity = '0.6';
+        }
+    });
+});
+</script>
+
+<style>
+    .form-control:disabled {
+        background-color: #ecf0f1;
+        cursor: not-allowed;
+    }
+    #submitBtn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+    /* Стили для Flatpickr */
+    .flatpickr-calendar {
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .flatpickr-day.disabled {
+        color: rgba(0,0,0,0.2) !important;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Городская больница{% endblock %}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; }
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            display: flex;
+            flex-direction: column;
+        }
+        header { background: #2c3e50; color: white; padding: 1rem; }
+        header h1 { font-size: 1.5rem; }
+        nav {
+            background: #34495e;
+            padding: 0.5rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        nav a { color: white; text-decoration: none; margin-right: 1rem; }
+        nav a:hover { text-decoration: underline; }
+        .nav-left, .nav-right { display: flex; align-items: center; }
+        .logout-form { display: inline; }
+        .logout-btn {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font: inherit;
+            padding: 0;
+        }
+        .logout-btn:hover { text-decoration: underline; }
+        main {
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            flex: 1 0 auto;  /* Занимает всё доступное пространство */
+        }
+        footer {
+            background: #2c3e50;
+            color: white;
+            text-align: center;
+            padding: 1rem;
+            margin-top: auto;  /* Прижимает футер к низу */
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Муниципальная городская больница</h1>
+    </header>
+    <nav>
+        <div class="nav-left">
+            <a href="{% url 'clinic:home' %}">Главная</a>
+            <a href="{% url 'clinic:doctor_list' %}">Врачи</a>
+            {% if user.is_authenticated %}
+                <a href="{% url 'clinic:my_appointments' %}">Мои записи</a>
+            {% endif %}
+        </div>
+        <div class="nav-right">
+            {% if user.is_authenticated %}
+                <span style="color: #ecf0f1; margin-right: 1rem;">{{ user.username }}</span>
+                <form method="post" action="{% url 'clinic:logout' %}" class="logout-form">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-btn">Выход</button>
+                </form>
+            {% else %}
+                <a href="{% url 'clinic:login' %}">Вход</a>
+            {% endif %}
+            {% if user.is_staff %}
+                <a href="/admin/" style="margin-left: 1rem;">Админка</a>
+            {% endif %}
+        </div>
+    </nav>
+    <main>
+        {% if messages %}
+            {% for message in messages %}
+            <div style="background: #27ae60; color: white; padding: 1rem; margin-bottom: 1rem; border-radius: 4px;">
+                {{ message }}
+            </div>
+            {% endfor %}
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+    <footer>
+        <p>&copy; 2025 Городская больница</p>
+    </footer>
+</body>
+</html>

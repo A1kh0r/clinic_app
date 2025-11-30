@@ -1,0 +1,14 @@
+{% extends 'clinic/base.html' %}
+
+{% block title %}Главная - Городская больница{% endblock %}
+
+{% block content %}
+<h2>Добро пожаловать в систему записи</h2>
+<p>Вы можете записаться на прием к терапевтам и узким специалистам нашей больницы.</p>
+<ul style="margin-top: 1rem; line-height: 2;">
+    <li><a href="{% url 'clinic:doctor_list' %}">Посмотреть список врачей</a></li>
+    {% if user.is_superuser %}
+        <li><a href="/admin/">Административная панель</a></li>
+    {% endif %}
+</ul>
+{% endblock %}
